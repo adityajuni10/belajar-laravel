@@ -29,7 +29,7 @@ class HalamanController extends Controller
     public function index()
     {
         return view('beranda', [
-            'nama' => 'Adit',
+            'nama' => auth()->user()?->name ?? 'Pengunjung',     
             'materi' => $this->daftarMateri,
         ]);
     }
