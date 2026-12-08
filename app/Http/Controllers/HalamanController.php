@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Pesan;
+
+class HalamanController extends Controller
+{
+    private array $daftarMateri = [
+        1 => [
+            'judul' => 'Routing di web.php',
+            'deskripsi' => 'Mengatur alamat URL dan menghubungkannya ke method di Controller.',
+        ],
+        2 => [
+            'judul' => 'Controller & MVC',
+            'deskripsi' => 'Memisahkan logika aplikasi dari tampilan agar kode lebih rapi.',
+        ],
+        3 => [
+            'judul' => 'Blade Templating',
+            'deskripsi' => 'Membuat layout induk dan menampilkan data dinamis ke HTML.',
+        ],
+        4 => [
+            'judul' => 'Database & Eloquent CRUD',
+            'deskripsi' => 'Mengelola tabel database pakai Migration dan Model tanpa nulis SQL manual.',
+        ],
+    ];
+
+    public function index()
+    {
+        return view('beranda', [
+            'nama' => 'Adit',
+            'materi' => $this->daftarMateri,
+        ]);
+    }
+
+    public function detail($id)
+    {
+        if (!isset($this->daftarMateri[$id])) {
+            abort(404);
+        }
+
+        return view('detail', [
+            'materi' => $this->daftarMateri[$id],
+        ]);
+    }
+
+    public function tentang()
+    {
+            return view('tentang', [
+            'pembuat' => 'Adit',
+            'prodi' => 'Teknologi Rekayasa Perangkat Lunak',
+            'stack' => ['Laravel 12', 'PHP 8.2', 'Blade'],
+        ]);
+    }
+
+    public function kontak(Request $request)
+    {
+        $cari = $request->query('cari');
+
+        $daftarPesan = Pesan::with('user')
+        ->when($cari, function ($query, $cari) {
+            $query->where(function ($q) use ($cari) {
+                $q->where('nama', 'like', "%{$cari}%")
+                  ->orWhere('pesan', 'like', "%{$cari}%");
+            });
+        })
+        ->latest()
+        ->paginate(3)
+        ->withQueryString();
+
+        return view('kontak', [
+            'daftarPesan' => $daftarPesan,
+            'cari' => $cari,
+        ]);
+    }
+
+    public function kirimKontak(Request $request)
+    {
+        $data = $request->validate([
+            'nama' => 'required|min:3',
+            'pesan' => 'required|min:5',
+        ], [
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.min' => 'Nama minimal 3 karakter.',
+            'pesan.required' => 'Pesan tidak boleh kosong.',
+            'pesan.min' => 'Pesan minimal 5 karakter.',
+        ]);
+
+        $data['user_id'] = $request->user()?->id;
+
+        Pesan::create($data);
+
+        return back()->with('sukses', "Terima kasih {$data['nama']}, pesanmu sudah tersimpan di database!");
+    }
+
+    public function editPesan(Request $request, Pesan $pesan)
+    {
+        if ($pesan->user_id !== $request->user()->id) {
+            abort(403, 'Kamu tidak punya izin mengedit pesan ini.');
+        }
+
+        return view('edit-pesan', [
+            'pesan' => $pesan,
+        ]);
+    }
+
+    public function updatePesan(Request $request, Pesan $pesan)
+    {
+        if ($pesan->user_id !== $request->user()->id) {
+            abort(403, 'Kamu tidak punya izin mengubah pesan ini.');
+        }
+
+        $data = $request->validate([
+            'nama' => 'required|min:3',
+            'pesan' => 'required|min:5',
+        ], [
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.min' => 'Nama minimal 3 karakter.',
+            'pesan.required' => 'Pesan tidak boleh kosong.',
+            'pesan.min' => 'Pesan minimal 5 karakter.',
+        ]);
+
+        $pesan->update($data);
+
+        return redirect()->route('kontak')->with('sukses', 'Pesan berhasil diperbarui!');
+    }
+
+    public function hapusPesan(Request $request, Pesan $pesan)
+    {
+        if ($pesan->user_id !== $request->user()->id) {
+            abort(403, 'Kamu tidak punya izin menghapus pesan ini.');
+        }
+
+        $pesan->delete();
+
+        return back()->with('sukses', 'Pesan berhasil dihapus!');
+    }
+}
