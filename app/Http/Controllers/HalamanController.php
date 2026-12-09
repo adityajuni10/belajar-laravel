@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use App\Models\Pesan;
 
@@ -80,12 +81,20 @@ class HalamanController extends Controller
         $data = $request->validate([
             'nama' => 'required|min:3',
             'pesan' => 'required|min:5',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'nama.required' => 'Nama wajib diisi.',
             'nama.min' => 'Nama minimal 3 karakter.',
             'pesan.required' => 'Pesan tidak boleh kosong.',
             'pesan.min' => 'Pesan minimal 5 karakter.',
+            'gambar.image' => 'File yang diunggah harus berupa gambar.',
+            'gambar.mimes' => 'Format gambar harus jpg, jpeg, png, atau webp.',
+            'gambar.max' => 'Ukuran gambar maksimal 2 MB.',
         ]);
+
+        if ($request->hasFile('gambar')) {
+            $data['gambar'] = $request->file('gambar')->store('pesan-gambar', 'public');
+        }
 
         $data['user_id'] = $request->user()?->id;
 
@@ -130,6 +139,10 @@ class HalamanController extends Controller
     {
         if ($pesan->user_id !== $request->user()->id) {
             abort(403, 'Kamu tidak punya izin menghapus pesan ini.');
+        }
+
+        if ($pesan->gambar) {
+            Storage::disk('public')->delete($pesan->gambar);
         }
 
         $pesan->delete();

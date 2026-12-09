@@ -11,7 +11,7 @@
         </div>
     @endif
 
-    <form action="{{ route('kontak.kirim') }}" method="POST">
+    <form action="{{ route('kontak.kirim') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
         <div style="margin-bottom: 12px;">
@@ -25,6 +25,13 @@
         <div style="margin-bottom: 12px;">
             <label for="pesan">Pesan:</label><br>
             <textarea id="pesan" name="pesan" rows="4" style="width: 100%; padding: 8px; box-sizing: border-box;">{{ old('pesan') }}</textarea>
+            <div style="margin-bottom: 12px">
+                <label for="gambar" style="display: block; margin-bottom: 4px;">Lampiran Gambar (Opsional, maks 2MB):</label>
+                <input type="file" id="gambar" name="gambar" accept="image/*">
+                @error('gambar')
+                    <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+                @enderror
+            </div>
             @error('pesan')
                 <small style="color: #dc2626;">{{ $message }}</small>
             @enderror
@@ -67,6 +74,16 @@
             @endif
             <small style="color: #64748b;">— {{ $item->created_at->diffForHumans() }}</small>
             <p style="margin: 6px 0 10px;">{{ $item->pesan }}</p>
+            @if ($item->gambar)
+                <div style="margin-bottom: 10px;">
+                    <img
+                        src="{{ asset('storage/' . $item->gambar) }}"
+                        alt="Lampiran pesan"
+                        style="max-width: 280px; border-radius: 6px; border: 1px solid #cbd5e1;"
+                    >
+                </div>
+            @endif
+
 
             @if (auth()->check() && auth()->id() === $item->user_id)
                 <div style="display: flex; gap: 10px; align-items: center;">
