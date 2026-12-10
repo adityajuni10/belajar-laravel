@@ -46,23 +46,34 @@
 
     <h2>Daftar Pesan Masuk</h2>
 
-    <form action="{{ route('kontak') }}" method="GET" style="display: flex; gap: 8px; margin-bottom: 16px;">
+    <form action="{{ route('kontak') }}" method="GET" style="margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
         <input
             type="text"
             name="cari"
             value="{{ $cari }}"
             placeholder="Cari nama atau isi pesan..."
-            style="flex: 1; padding: 8px; box-sizing: border-box;"
+            style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; flex: 1; min-width: 200px;"
         >
-        <button type="submit" style="background: #0f172a; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
-            Cari
-        </button>
-        @if ($cari)
-            <a href="{{ route('kontak') }}" style="padding: 8px 12px; background: #e2e8f0; color: #0f172a; text-decoration: none; border-radius: 6px;">
-                Reset
-            </a>
+
+        <select
+            name="per_page"
+            onchange="this.form.submit()"
+            style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;"
+        >
+            @foreach ($opsiPerPage as $jumlah)
+                <option value="{{ $jumlah }}" @selected($perPage == $jumlah)>
+                    Tampilkan {{ $jumlah }}
+                </option>
+            @endforeach
+        </select>
+
+        <button type="submit" style="padding: 6px 14px; cursor: pointer;">Cari</button>
+
+        @if ($cari || $perPage != 10)
+            <a href="{{ route('kontak') }}" style="padding: 6px 10px; text-decoration: none; color: #dc2626;">Reset</a>
         @endif
     </form>
+
 
     @forelse ($daftarPesan as $item)
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; margin-bottom: 10px;">

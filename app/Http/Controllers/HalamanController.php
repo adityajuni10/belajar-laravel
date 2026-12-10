@@ -57,24 +57,29 @@ class HalamanController extends Controller
 
     public function kontak(Request $request)
     {
-        $cari = $request->query('cari');
+        $cari = $request->input('cari');
+        $opsiPerPage = [5, 10, 20, 30, 50];
+        $perPage = (int) $request->input('per_page', 10);
+
+        // Pastikan nilai per_page hanya boleh dari daftar yang diizinkan
+        if (!in_array($perPage, $opsiPerPage)) {
+            $perPage = 10;
+        }
 
         $daftarPesan = Pesan::with('user')
-        ->when($cari, function ($query, $cari) {
-            $query->where(function ($q) use ($cari) {
-                $q->where('nama', 'like', "%{$cari}%")
-                  ->orWhere('pesan', 'like', "%{$cari}%");
-            });
-        })
-        ->latest()
-        ->paginate(3)
-        ->withQueryString();
+            ->when($cari, function ($query) use ($cari) {
+                $query->where(function ($q) use ($cari) {
+                    $q->where('nama', 'like', "%{$cari}%")
+                    ->orWhere('pesan', 'like', "%{$cari}%");
+                });
+            })
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
 
-        return view('kontak', [
-            'daftarPesan' => $daftarPesan,
-            'cari' => $cari,
-        ]);
+        return view('kontak', compact('daftarPesan', 'cari', 'perPage', 'opsiPerPage'));
     }
+
 
     public function kirimKontak(Request $request)
     {
