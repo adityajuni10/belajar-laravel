@@ -119,26 +119,51 @@ class HalamanController extends Controller
         ]);
     }
 
-    public function updatePesan(Request $request, Pesan $pesan)
-    {
-        if ($pesan->user_id !== $request->user()->id) {
-            abort(403, 'Kamu tidak punya izin mengubah pesan ini.');
+        
+        public function updatePesan(Request $request, $id)
+        {
+            $pesan = Pesan::findOrFail($id);
+
+            // Pastikan hanya pemilik pesan yang boleh mengedit
+            if ($pesan->user_id !== auth()->id()) {
+                abort(403, 'Anda tidak punya akses untuk mengedit pesan ini.');
         }
 
-        $data = $request->validate([
-            'nama' => 'required|min:3',
+        $validated = $request->validate([
+            'nama' => 'required|min:3|max:100',
             'pesan' => 'required|min:5',
-        ], [
-            'nama.required' => 'Nama wajib diisi.',
-            'nama.min' => 'Nama minimal 3 karakter.',
-            'pesan.required' => 'Pesan tidak boleh kosong.',
-            'pesan.min' => 'Pesan minimal 5 karakter.',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        $pesan->update($data);
+        // Default: pertahankan gambar lama
+        $pathGambar = $pesan->gambar;
+
+        // Skenario 1: User mengunggah gambar baru (ganti foto lama atau tambah foto)
+        if ($request->hasFile('gambar')) {
+            if ($pesan->gambar) {
+                Storage::disk('public')->delete($pesan->gambar);
+            }
+
+            $pathGambar = $request->file('gambar')->store('pesan-gambar', 'public');
+        }
+        // Skenario 2: Tidak upload baru, tapi user mencentang "Hapus gambar saat ini"
+        elseif ($request->boolean('hapus_gambar')) {
+            if ($pesan->gambar) {
+                Storage::disk('public')->delete($pesan->gambar);
+            }
+
+            $pathGambar = null;
+        }
+
+        $pesan->update([
+            'nama' => $validated['nama'],
+            'pesan' => $validated['pesan'],
+            'gambar' => $pathGambar,
+        ]);
 
         return redirect()->route('kontak')->with('sukses', 'Pesan berhasil diperbarui!');
     }
+
 
     public function hapusPesan(Request $request, Pesan $pesan)
     {
