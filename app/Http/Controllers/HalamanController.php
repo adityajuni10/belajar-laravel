@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use App\Models\Pesan;
+use App\Models\User;
 
 class HalamanController extends Controller
 {
@@ -27,13 +28,27 @@ class HalamanController extends Controller
         ],
     ];
 
-    public function index()
+    public function beranda()
     {
-        return view('beranda', [
-            'nama' => auth()->user()?->name ?? 'Pengunjung',     
-            'materi' => $this->daftarMateri,
-        ]);
+        $totalPesan = Pesan::count();
+        $totalUser = User::count();
+        $pesanSaya = auth()->check()
+            ? Pesan::where('user_id', auth()->id())->count()
+            : 0;
+
+        $pesanTerbaru = Pesan::with('user')
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('beranda', compact(
+            'totalPesan',
+            'totalUser',
+            'pesanSaya',
+            'pesanTerbaru'
+        ));
     }
+
 
     public function detail($id)
     {
@@ -48,10 +63,10 @@ class HalamanController extends Controller
 
     public function tentang()
     {
-            return view('tentang', [
+        return view('tentang', [
             'pembuat' => 'Adit',
             'prodi' => 'Teknologi Rekayasa Perangkat Lunak',
-            'stack' => ['Laravel 12', 'PHP 8.2', 'Blade'],
+            'stack' => ['Laravel 12', 'PHP 8.2', 'Blade', 'Tailwind CSS', 'MySQL'],
         ]);
     }
 
