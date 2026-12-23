@@ -50,9 +50,7 @@
                 {{-- Kanan: User Info & Tombol Aksi (Desktop) --}}
                 <div class="hidden items-center gap-3 md:flex">
                     @auth
-                        <span class="text-sm text-slate-500">
-                            Halo, <strong class="font-semibold text-slate-800">{{ auth()->user()->name }}</strong>
-                        </span>
+                        <div class="flex flex-col gap-2">
                             {{--
                             <a
                                 href="{{ route('password.edit') }}"
@@ -61,17 +59,17 @@
                                 Ganti Password
                             </a>
                             --}}
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="w-full rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600"
+                                >
+                                    Logout
+                                </button>
+                            </form>
+                        </div>
 
-
-                        <form action="{{ route('logout') }}" method="POST">
-                            @csrf
-                            <button
-                                type="submit"
-                                class="rounded-xl border border-red-100 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100"
-                            >
-                                Logout
-                            </button>
-                        </form>
                     @else
                         <a
                             href="{{ route('login') }}"
@@ -180,6 +178,50 @@
     <footer class="border-t border-slate-200/80 bg-white py-5 text-center text-xs text-slate-500">
         &copy; {{ date('Y') }} <span class="font-semibold text-indigo-950">j1laravel</span> — Teknologi Informasi
     </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Konfirmasi untuk semua form dengan class "form-hapus"
+        document.addEventListener('submit', (e) => {
+            const form = e.target;
+            if (!form.classList.contains('form-hapus')) return;
+
+            e.preventDefault();
+
+            Swal.fire({
+                title: 'Yakin mau hapus pesan ini?',
+                text: 'Pesan yang sudah dihapus tidak bisa dikembalikan.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+
+        // Notifikasi toast otomatis jika ada session('sukses')
+        @if (session('sukses'))
+            Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: @json(session('sukses')),
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true,
+                });
+             @endif
+        });
+    </script>
+
 
     <script>
         function toggleMobileMenu() {
