@@ -99,6 +99,9 @@ class ForgotPasswordController extends Controller
         DB::table('password_reset_tokens')->where('email', $request->email)->delete();
         session()->forget('reset_email');
 
+        // Bersihkan lockout login agar user bisa langsung masuk dengan password baru
+        AuthController::clearLoginLockout($request, $request->email);
+
         return redirect()->route('login')
             ->with('sukses', 'Password berhasil direset! Silakan login menggunakan password barumu.');
     }

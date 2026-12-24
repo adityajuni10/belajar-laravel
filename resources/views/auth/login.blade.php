@@ -58,6 +58,40 @@
                     </div>
                 @endif
 
+                {{-- Alert Lockout Rate Limiter (tersinkron dengan server saat refresh) --}}
+                @if (($lockoutSeconds ?? 0) > 0)
+                    <div
+                        id="lockout-alert"
+                        data-seconds="{{ $lockoutSeconds }}"
+                        data-locked-email="{{ $lockoutEmail }}"
+                        class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                    >
+                        <div class="flex items-start gap-3">
+                            <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.64l-7.5-13a1 1 0 00-1.72 0z" />
+                            </svg>
+                            <div class="space-y-2">
+                                <p id="lockout-message" class="font-semibold">
+                                    Terlalu banyak percobaan login gagal. Silakan tunggu
+                                    <span id="lockout-timer" class="inline-block rounded-md bg-amber-200/80 px-2 py-0.5 font-mono font-bold text-amber-950">
+                                        {{ sprintf('%02d:%02d', intdiv($lockoutSeconds, 60), $lockoutSeconds % 60) }}
+                                    </span>
+                                    lagi.
+                                </p>
+                                <p class="text-xs leading-relaxed text-amber-800">
+                                    Masih lupa password untuk akun <strong>{{ $lockoutEmail }}</strong>? Kamu bisa langsung meresetnya sekarang tanpa menunggu.
+                                </p>
+                                <a
+                                    href="{{ route('password.request') }}"
+                                    class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+                                >
+                                    Reset Password via OTP &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 <form action="{{ route('login') }}" method="POST" class="space-y-5">
                     @csrf
 
@@ -70,7 +104,7 @@
                             type="email"
                             id="email"
                             name="email"
-                            value="{{ old('email') }}"
+                            value="{{ old('email', $lockoutEmail ?? '') }}"
                             required
                             autofocus
                             placeholder="nama@email.com"
@@ -118,6 +152,8 @@
                             <input
                                 type="checkbox"
                                 name="remember"
+                                value="1"
+                                @checked(old('remember'))
                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                             >
                             <span>Ingat saya</span>
@@ -130,7 +166,9 @@
                     {{-- Tombol Submit --}}
                     <button
                         type="submit"
-                        class="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-200"
+                        id="btn-login"
+                        @disabled(($lockoutSeconds ?? 0) > 0 && strtolower(trim((string) old('email', $lockoutEmail ?? ''))) === strtolower(trim((string) ($lockoutEmail ?? ''))))
+                        class="w-full cursor-pointer rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:hover:bg-slate-400"
                     >
                         Log In
                     </button>
@@ -153,5 +191,64 @@
             const input = document.getElementById(id);
             input.type = input.type === 'password' ? 'text' : 'password';
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const alertBox = document.getElementById('lockout-alert');
+            if (!alertBox) return;
+
+            const timerEl = document.getElementById('lockout-timer');
+            const messageEl = document.getElementById('lockout-message');
+            const btnLogin = document.getElementById('btn-login');
+            const emailInput = document.getElementById('email');
+
+            const initialSeconds = parseInt(alertBox.dataset.seconds || '0', 10);
+            const lockedEmail = (alertBox.dataset.lockedEmail || '').trim().toLowerCase();
+            if (initialSeconds <= 0) return;
+
+            // Pakai timestamp akhir agar tetap akurat walau tab browser sempat pindah/background
+            const endTime = Date.now() + (initialSeconds * 1000);
+
+            const formatTime = (totalSeconds) => {
+                const menit = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+                const detik = String(totalSeconds % 60).padStart(2, '0');
+                return `${menit}:${detik}`;
+            };
+
+            const getRemaining = () => Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+
+            const syncButtonState = (remaining) => {
+                if (!btnLogin) return;
+                const currentEmail = (emailInput?.value || '').trim().toLowerCase();
+                const isSameLockedEmail = lockedEmail !== '' && currentEmail === lockedEmail;
+                btnLogin.disabled = remaining > 0 && isSameLockedEmail;
+            };
+
+            let intervalId = null;
+
+            const tick = () => {
+                const remaining = getRemaining();
+                if (timerEl) {
+                    timerEl.textContent = formatTime(remaining);
+                }
+
+                syncButtonState(remaining);
+
+                if (remaining <= 0) {
+                    if (intervalId !== null) {
+                        clearInterval(intervalId);
+                    }
+                    alertBox.classList.remove('border-amber-200', 'bg-amber-50', 'text-amber-900');
+                    alertBox.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
+                    if (messageEl) {
+                        messageEl.textContent = 'Masa tunggu selesai. Kamu sudah bisa mencoba login kembali.';
+                    }
+                }
+            };
+
+            emailInput?.addEventListener('input', () => syncButtonState(getRemaining()));
+
+            tick();
+            intervalId = setInterval(tick, 1000);
+        });
     </script>
 @endsection
